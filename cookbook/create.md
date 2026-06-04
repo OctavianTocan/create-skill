@@ -34,6 +34,7 @@ The grill covers these branches (skip any the user already answered):
 - Whether it needs scripts, references, assets, or is pure SKILL.md.
 - Whether it wraps external tools (CLI agents, APIs, shell commands).
 - Error handling: what happens when things fail.
+- **Distribution**: every skill is published as its OWN standalone repo on GITHUB_OWNER's account — this is automatic and happens every time, so there is nothing to decide here. Just confirm the GitHub owner (defaults to the authenticated `gh` account) and that visibility is `public` (REPO_VISIBILITY). See step "Package as a Standalone Repo" and `cookbook/publish-repo.md`.
 
 #### Branch 4: Integration
 - Does it compose with other skills? Which ones?
@@ -53,6 +54,17 @@ Based on the description and complexity, determine the directory layout:
 - **Needs reference documentation** (API specs, schemas, style guides): create `references/`.
 - **Needs templates or static assets** (config templates, boilerplate files): create `assets/`.
 - **Simple single-workflow**: just `SKILL.md` with inline instructions, no subdirectories.
+
+#### Vercel `npx skills` compatibility
+
+Default to making the skill installable by Vercel's Skills CLI (`https://github.com/vercel-labs/skills`) unless the user says it is private/local-only:
+
+- Put a valid `SKILL.md` at the **root** of the skill directory; keep frontmatter valid YAML with `name` and `description`.
+- Keep `name` lowercase kebab-case so `--skill <name>` works cleanly.
+- Reference all cookbook/scripts/references/assets with **relative** links, kept inside the skill directory.
+- Do not rely on absolute local paths, and do not symlink to files outside the skill directory in a publishable skill.
+- Make bundled scripts executable (`chmod +x`).
+- Verify discovery with `npx skills add <skill_dir> --list` after creation (see the verification step below).
 
 #### When to create `scripts/`
 
@@ -142,6 +154,8 @@ Create the directories:
 ```bash
 mkdir -p <location>/<name>/cookbook  # or just <location>/<name>/ for simple skills
 ```
+
+Keep the skill directory self-contained (relative links only, no symlinks pointing outside it) so it can be installed from a local path, a GitHub repo root, or a GitHub tree URL. For a shareable skill, scaffold it as its own repo — see step "Package as a Standalone Repo" and [cookbook/publish-repo.md](publish-repo.md).
 
 ### 6. Generate SKILL.md
 
@@ -261,7 +275,32 @@ Tell the user:
 
 Write each cookbook file. Mark sections needing user input with `TODO:`.
 
-### 8. Create Symlinks for Global Skills
+### 8. Verify Vercel Skills Installability
+
+Run:
+
+```bash
+npx skills add <location>/<name> --list
+```
+
+The output must list the new skill name. If it does not, fix frontmatter, path layout, or invalid files before continuing.
+
+If the skill bundles cookbook files, scripts, references, or assets, optionally smoke-test a copied install from a temp dir:
+
+```bash
+tmp_dir=$(mktemp -d)
+cd "$tmp_dir"
+npx skills add <location>/<name> --agent codex --copy -y
+test -f .agents/skills/<name>/SKILL.md
+```
+
+If scripts must be executable after install, verify their executable bit in `.agents/skills/<name>/scripts/`.
+
+### 9. Package as a Standalone Repo — and Publish It (Always)
+
+Every skill gets its OWN repo on GITHUB_OWNER's account, every time — this step is mandatory, not optional. Give it the standard layout (`SKILL.md` + `README.md` + `LICENSE` + `CHANGELOG.md` + `.gitignore` + `cookbook/`…), matching the other published skills, then create the GitHub remote under GITHUB_OWNER and clean it up on GitHub. Follow [cookbook/publish-repo.md](publish-repo.md) end to end, including the "Create the GitHub remote" and "Clean it up on GitHub" steps. The user has standing authorization to publish skill repos to their own account, so do NOT pause to ask before creating the remote.
+
+### 10. Create Symlinks for Global Skills
 
 If the skill was created in `~/.agents/skills/<name>/`:
 
@@ -280,11 +319,13 @@ If the skill was created in `~/.agents/skills/<name>/`:
 
 3. Report which platforms were linked.
 
-### 9. Done
+### 11. Done
 
 Tell the user:
 - Skill created at `<location>/<name>/`
 - Files generated: list all files created
+- `npx skills add <location>/<name> --list` discovery result (and the copied-install smoke test result if run)
+- The published repo: the `GITHUB_OWNER/<name>` URL, its file tree, that it is `public` with a description set and a clean working tree, and the public `npx skills add <owner>/<repo>` install command (verified to resolve)
 - If cookbook-based: remind them to populate any `TODO:` sections in cookbook files
 - If connections wired: list linked skills
 - If global with symlinks: list linked platforms

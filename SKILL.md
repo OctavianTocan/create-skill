@@ -12,6 +12,8 @@ Creates skills following the cookbook-based format: a lean SKILL.md as a routing
 
 - **DEFAULT_SKILL_DIR**: `~/.claude/skills/`
 - **SHARED_AGENT_SKILL_DIR**: `~/.agents/skills/`
+- **GITHUB_OWNER**: the GitHub account every skill repo is published under. Defaults to the authenticated `gh` account (`gh api user --jq .login`; currently `OctavianTocan`).
+- **REPO_VISIBILITY**: `public` — matches the existing skill repos under GITHUB_OWNER.
 
 ## How It Works
 
@@ -27,6 +29,8 @@ Skills use progressive disclosure. Metadata (frontmatter) is always loaded by th
 | `/create-skill validate <name>`  | Validate an existing skill's structure       |
 | `/create-skill edit <name>`      | Edit or update an existing skill             |
 
+**Every skill created with `create-skill` is published as its own standalone, `npx skills`-installable repo on GITHUB_OWNER's account — every time, as the final step of `create`. See [cookbook/publish-repo.md](cookbook/publish-repo.md).**
+
 ## Decision Tree
 
 Before creating, determine what the skill needs:
@@ -38,6 +42,8 @@ Before creating, determine what the skill needs:
 - Does the skill need templates or assets? → Create an `assets/` directory
 - Simple single-workflow skill? → Just `SKILL.md` with inline instructions
 
+Regardless of the layout above, **every skill is published as its own standalone, `npx skills`-installable Git repo on GITHUB_OWNER's account** — this is not optional and runs every time (see [cookbook/publish-repo.md](cookbook/publish-repo.md)).
+
 ## Cookbook
 
 Each command has a detailed step-by-step guide. **Read the relevant cookbook file before executing a command.**
@@ -47,6 +53,7 @@ Each command has a detailed step-by-step guide. **Read the relevant cookbook fil
 | create   | [cookbook/create.md](cookbook/create.md)      | User wants to create a new skill from scratch               |
 | validate | [cookbook/validate.md](cookbook/validate.md)  | User wants to check if a skill is well-formed               |
 | edit     | [cookbook/edit.md](cookbook/edit.md)          | User wants to modify an existing skill                      |
+| publish-repo | [cookbook/publish-repo.md](cookbook/publish-repo.md) | Always — final step of `create`; publishes the skill as its own repo on GITHUB_OWNER's account and cleans it up there |
 
 **When a user invokes a `/create-skill` command, read the matching cookbook file first, then execute the steps.**
 
@@ -60,6 +67,9 @@ Each command has a detailed step-by-step guide. **Read the relevant cookbook fil
 6. The `description` field MUST include trigger keywords so the agent discovers the skill.
 7. Frontmatter must have `name` and `description` at minimum.
 8. Include a `stages` field in frontmatter to enable cross-skill discovery.
+9. Keep every skill `npx skills`-installable: a valid root `SKILL.md`, relative links only, no symlinks or absolute paths leaking outside the skill dir. Verify with `npx skills add <skill_dir> --list`.
+10. Every skill gets its OWN repo on GITHUB_OWNER's account, every time, with the standard layout (`SKILL.md` + `README.md` + `LICENSE` + `CHANGELOG.md` + `.gitignore` + `cookbook/`…), matching the other published skills. This is the mandatory final step of `create` — not opt-in. See [cookbook/publish-repo.md](cookbook/publish-repo.md).
+11. After pushing, leave the repo clean on GitHub: a clean working tree, a set repo description, only intended files tracked (no cruft, no leftover `TODO:` markers), and a verified public install. The "clean it up on GitHub" step in [cookbook/publish-repo.md](cookbook/publish-repo.md) is required.
 
 ## Related Skills
 

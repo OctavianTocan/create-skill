@@ -14,6 +14,7 @@
 - **Cookbook architecture** — lean `SKILL.md` routing document + detailed `cookbook/` files per operation. Context windows stay small; complex workflows stay clean.
 - **Stage taxonomy** — tag each skill with workflow stages (`build`, `review`, `test`, etc.) to enable automatic cross-skill connection discovery.
 - **Connection wiring** — scans your installed skills, finds related ones by stage adjacency, and asks which to wire up in frontmatter.
+- **Auto-publish** — every skill is published as its own standalone, `npx skills`-installable repo on your GitHub account, every time, then cleaned up on GitHub (clean tree, description set, only intended files tracked, install verified). No separate "publish" decision.
 - **Validation** — checks structure, frontmatter, routing table consistency, TODO markers, and script permissions.
 
 ---
@@ -72,7 +73,13 @@ This keeps context windows small by default. The agent only loads what the curre
 
 ### Claude Code / claude.ai Projects
 
-Copy the `create-skill/` directory into your skills folder:
+Install with Vercel's Skills CLI (recommended):
+
+```bash
+npx skills add OctavianTocan/create-skill
+```
+
+Or copy the `create-skill/` directory into your skills folder:
 
 ```bash
 # Personal (default)
